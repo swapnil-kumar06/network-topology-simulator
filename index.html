@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Network Topology Simulator Pro — Stage 3 Final Project | Group 07</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #050b14;
+    --bg2:       #0a1628;
+    --card:      rgba(10,22,44,0.85);
+    --border:    rgba(0,200,255,0.18);
+    --accent:    #00c8ff;
+    --accent2:   #7b2fff;
+    --green:     #00ff88;
+    --orange:    #ff8c00;
+    --red:       #ff3860;
+    --text:      #c8e6ff;
+    --dim:       #5a7a99;
+    --glow:      0 0 20px rgba(0,200,255,0.35);
+    --glow2:     0 0 30px rgba(123,47,255,0.4);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid background ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,200,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 40px 20px 30px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border: 1px solid var(--green);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    background: rgba(0,255,136,0.05);
+  }
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(22px, 4vw, 40px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--dim);
+    letter-spacing: 1px;
+  }
+  .meta-row {
+    display: flex; justify-content: center; gap: 24px;
+    flex-wrap: wrap; margin-top: 16px;
+  }
+  .meta-chip {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(0,200,255,0.07);
+    border: 1px solid rgba(0,200,255,0.2);
+    border-radius: 4px;
+    padding: 4px 10px;
+  }
+
+  /* ── Section title ── */
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 20px;
+  }
+
+  /* ── Glass card ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  /* ── Controls ── */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  @media(max-width:600px){ .controls-grid { grid-template-columns: 1fr; } }
+
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  select, input[type=range] {
+    background: rgba(0,200,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 6px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    width: 100%;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  select:hover, select:focus {
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+  }
+  select option { background: #0a1628; }
+
+  /* ── Buttons ── */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    flex: 1; min-width: 120px;
+    padding: 11px 18px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: rgba(0,200,255,0.06);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    text-transform: uppercase;
+    position: relative; overflow: hidden;
+  }
+  .btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover::before { opacity: 0.12; }
+  .btn:hover { border-color: var(--accent); box-shadow: var(--glow); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { border-color: var(--accent); background: rgba(0,200,255,0.1); }
+  .btn.danger  { border-color: var(--red);   background: rgba(255,56,96,0.08); color: var(--red); }
+  .btn.danger:hover { box-shadow: 0 0 20px rgba(255,56,96,0.3); border-color: var(--red); }
+  .btn.success { border-color: var(--green); background: rgba(0,255,136,0.08); color: var(--green); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── Canvas ── */
+  .canvas-wrap {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #03080f;
+    margin: 18px 0;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ── Step log ── */
+  .step-log {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    min-height: 90px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .log-line { display: flex; align-items: center; gap: 8px; }
+  .log-line .ts { color: var(--dim); font-size: 11px; }
+  .log-line.ok   .msg { color: var(--green); }
+  .log-line.info .msg { color: var(--accent); }
+  .log-line.warn .msg { color: var(--orange); }
+  .log-line.err  .msg { color: var(--red); }
+
+  /* ── Stat pills ── */
+  .stat-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .stat-pill {
+    flex: 1; min-width: 100px;
+    background: rgba(0,200,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .stat-key {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  /* ── Comparison table ── */
+  .comp-table { width: 100%; border-collapse: collapse; }
+  .comp-table th {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .comp-table td {
+    padding: 10px 14px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(0,200,255,0.06);
+    color: var(--text);
+  }
+  .comp-table tr:last-child td { border-bottom: none; }
+  .comp-table tr:hover td { background: rgba(0,200,255,0.03); }
+  .comp-table td:first-child {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    color: #fff;
+    font-weight: 700;
+  }
+  .badge-low    { color: var(--green); }
+  .badge-med    { color: var(--orange); }
+  .badge-high   { color: var(--red); }
+  .badge-vhigh  { color: var(--accent); }
+
+  /* ── Bar chart ── */
+  .chart-bars { display: flex; align-items: flex-end; gap: 15px; height: 120px; padding: 0 10px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+  .bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.8s cubic-bezier(.23,1,.32,1);
+    position: relative;
+    min-height: 6px;
+  }
+  .bar-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    color: var(--accent);
+    position: absolute;
+    top: -20px;
+    width: 100%;
+    text-align: center;
+  }
+  .bar-lbl {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .chart-axis {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px 0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  /* ── Real world use ── */
+  .use-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media(max-width:600px){ .use-grid { grid-template-columns: 1fr; } }
+  .use-card {
+    background: rgba(0,200,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    transition: border-color .2s, transform .2s;
+  }
+  .use-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .use-icon { font-size: 28px; margin-bottom: 8px; }
+  .use-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .use-desc {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    color: var(--dim);
+    line-height: 1.5;
+  }
+  .use-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .use-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(0,200,255,0.08);
+    border: 1px solid rgba(0,200,255,0.15);
+    border-radius: 4px;
+    padding: 2px 7px;
+  }
+
+  /* ── Speed slider ── */
+  input[type=range] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    padding: 0;
+    border: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px rgba(0,200,255,0.6);
+    cursor: pointer;
+  }
+
+  /* ── Failure toggle ── */
+  .failure-indicator {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--red);
+    background: rgba(255,56,96,0.1);
+    border: 1px solid rgba(255,56,96,0.3);
+    border-radius: 6px;
+    padding: 6px 12px;
+    margin-top: 10px;
+  }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{ box-shadow: 0 0 0 0 rgba(255,56,96,0.6); } 50%{ box-shadow: 0 0 0 6px transparent; } }
+
+  .ok-indicator {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--green);
+    background: rgba(0,255,136,0.07);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 6px;
+    padding: 6px 12px;
+    margin-top: 10px;
+  }
+  .pulse-green { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulseG 1.5s infinite; }
+  @keyframes pulseG { 0%,100%{ box-shadow: 0 0 0 0 rgba(0,255,136,0.6); } 50%{ box-shadow: 0 0 0 6px transparent; } }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+  footer span { color: var(--accent); }
+
+  /* ── Scanline overlay ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 8px 0 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge">MICRO PROJECT · STAGE 3 FINAL REPORT · AY 2025-26</div>
+    <h1>Network Topology Simulator Pro</h1>
+    <p class="subtitle">Advanced Simulation & Performance Analysis · Cisco Packet Tracer Concepts</p>
+    <div class="meta-row">
+      <span class="meta-chip">👥 Swapnil, Kush, Neeil, Jeel</span>
+      <span class="meta-chip">📁 Group 07</span>
+      <span class="meta-chip">📘 OS · ECCER1PC201</span>
+      <span class="meta-chip">🏫 Shah & Anchor KCE</span>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="section-label">01</div>
+    <div class="section-title">Interactive Topology Simulator</div>
+
+    <div class="controls-grid">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Select Topology</span>
+        <select id="topology">
+          <option value="star">⭐ Star Topology</option>
+          <option value="bus">🚌 Bus Topology</option>
+          <option value="ring">💍 Ring Topology</option>
+          <option value="mesh">🕸️ Mesh Topology (Advanced)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Number of Nodes</span>
+        <select id="nodeCount">
+          <option value="4">4 Nodes</option>
+          <option value="5">5 Nodes</option>
+          <option value="6" selected>6 Nodes</option>
+          <option value="8">8 Nodes</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Packet Speed</span>
+        <input type="range" id="speed" min="1" max="5" value="3">
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Source → Destination</span>
+        <select id="packetRoute">
+          </select>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:12px;">
+      <button class="btn primary" onclick="applyTopology()"><span>🖥 Draw Topology</span></button>
+      <button class="btn success" id="sendBtn" onclick="sendPacket()"><span>🚀 Send Packet</span></button>
+      <button class="btn danger"  id="failBtn"  onclick="toggleFailure()"><span>⚡ Break Node</span></button>
+      <button class="btn"         onclick="resetAll()"><span>↺ Reset</span></button>
+    </div>
+
+    <div id="failureIndicator"></div>
+
+    <div class="canvas-wrap">
+      <canvas id="canvas" width="700" height="340"></canvas>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-pill">
+        <div class="stat-val" id="statDelay">—</div>
+        <div class="stat-key">DELAY (ms)</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-val" id="statStatus">IDLE</div>
+        <div class="stat-key">STATUS</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-val" id="statHops">—</div>
+        <div class="stat-key">HOPS</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-val" id="statPkts">0</div>
+        <div class="stat-key">PACKETS SENT</div>
+      </div>
+    </div>
+
+    <div class="ctrl-label" style="margin-bottom:8px;">Real-Time Packet Log</div>
+    <div class="step-log" id="stepLog">
+      <div class="log-line info"><span class="ts">[00:00]</span><span class="msg">// Simulator Engine v3.0 ready</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">02</div>
+    <div class="section-title">Advanced Performance Analysis</div>
+
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Topology</th>
+          <th>Avg Delay</th>
+          <th>Reliability</th>
+          <th>Cost/Cabling</th>
+          <th>Fault Tolerance</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>★ Star</td>
+          <td><span class="badge-low">Low (1–5ms)</span></td>
+          <td><span class="badge-vhigh">Very High</span></td>
+          <td><span class="badge-high">High</span></td>
+          <td>Node fails, others OK</td>
+        </tr>
+        <tr>
+          <td>≡ Bus</td>
+          <td><span class="badge-med">Medium (5–15ms)</span></td>
+          <td><span class="badge-high">Low</span></td>
+          <td><span class="badge-low">Low</span></td>
+          <td>Bus break = total failure</td>
+        </tr>
+        <tr>
+          <td>○ Ring</td>
+          <td><span class="badge-med">Medium (3–12ms)</span></td>
+          <td><span class="badge-med">Medium</span></td>
+          <td><span class="badge-med">Medium</span></td>
+          <td>One break disrupts all</td>
+        </tr>
+        <tr>
+          <td>🕸️ Mesh</td>
+          <td><span class="badge-low">Ultra Low (<2ms)</span></td>
+          <td><span class="badge-vhigh">Maximum</span></td>
+          <td><span class="badge-high">Extremely High</span></td>
+          <td>Self-healing, auto-reroutes</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="ctrl-label" style="margin-bottom:14px;">Real-Time Average Delay Comparison (ms)</div>
+    <div style="position:relative; padding-top: 28px;">
+      <div class="chart-bars" id="chartBars">
+        <div class="bar-col">
+          <div class="bar" id="barStar" style="height:28%;background:linear-gradient(180deg,#00c8ff,#0060aa);">
+            <span class="bar-val" id="barStarVal">3ms</span>
+          </div>
+          <div class="bar-lbl">STAR</div>
+        </div>
+        <div class="bar-col">
+          <div class="bar" id="barBus" style="height:65%;background:linear-gradient(180deg,#ff8c00,#aa4400);">
+            <span class="bar-val" id="barBusVal">10ms</span>
+          </div>
+          <div class="bar-lbl">BUS</div>
+        </div>
+        <div class="bar-col">
+          <div class="bar" id="barRing" style="height:48%;background:linear-gradient(180deg,#7b2fff,#40009a);">
+            <span class="bar-val" id="barRingVal">7ms</span>
+          </div>
+          <div class="bar-lbl">RING</div>
+        </div>
+        <div class="bar-col">
+          <div class="bar" id="barMesh" style="height:15%;background:linear-gradient(180deg,#00ff88,#008844);">
+            <span class="bar-val" id="barMeshVal">1ms</span>
+          </div>
+          <div class="bar-lbl">MESH</div>
+        </div>
+      </div>
+      <div class="chart-axis">
+        <span>0ms</span><span>Delay Analysis · Live Metric Tracking</span><span id="maxAxis">15ms</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">03</div>
+    <div class="section-title">Real-World Enterprise Applications</div>
+    <div class="use-grid">
+      <div class="use-card">
+        <div class="use-icon">🏢</div>
+        <div class="use-name">Star Topology</div>
+        <div class="use-desc">Standard for modern LAN environments. Central management through a primary switch ensures efficiency.</div>
+        <div class="use-tags">
+          <span class="use-tag">Corporate LAN</span>
+          <span class="use-tag">Data Centers</span>
+        </div>
+      </div>
+      <div class="use-card">
+        <div class="use-icon">🌐</div>
+        <div class="use-name">Mesh Topology</div>
+        <div class="use-desc">Used in critical infrastructure where failure is not an option. Data finds alternative routes dynamically.</div>
+        <div class="use-tags">
+          <span class="use-tag">Internet Core Routers</span>
+          <span class="use-tag">Military IoT</span>
+        </div>
+      </div>
+      <div class="use-card">
+        <div class="use-icon">💍</div>
+        <div class="use-name">Ring Topology</div>
+        <div class="use-desc">Used in FDDI networks. Token passing ensures predictable performance under high traffic loads.</div>
+        <div class="use-tags">
+          <span class="use-tag">FDDI</span>
+          <span class="use-tag">Metro Area Networks</span>
+        </div>
+      </div>
+      <div class="use-card">
+        <div class="use-icon">🚌</div>
+        <div class="use-name">Bus Topology</div>
+        <div class="use-desc">Used in older Ethernet standards and industrial machine protocols. Extremely cheap but vulnerable.</div>
+        <div class="use-tags">
+          <span class="use-tag">Industrial CAN bus</span>
+          <span class="use-tag">Legacy LANs</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">04</div>
+    <div class="section-title">Node Failure Behavior</div>
+    <table class="comp-table">
+      <thead>
+        <tr><th>Topology</th><th>When a Node Fails</th><th>Network Effect</th><th>Recovery</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>★ Star</td>
+          <td>PC loses connection to switch</td>
+          <td><span class="badge-low">Only that PC offline</span></td>
+          <td>Replace/fix that single node</td>
+        </tr>
+        <tr>
+          <td>≡ Bus</td>
+          <td>Break in the backbone cable</td>
+          <td><span class="badge-high">Entire network down</span></td>
+          <td>Must fix bus before anything works</td>
+        </tr>
+        <tr>
+          <td>○ Ring</td>
+          <td>Node or cable break</td>
+          <td><span class="badge-med">Ring loop breaks</span></td>
+          <td>Dual-ring (FDDI) auto-recovers</td>
+        </tr>
+        <tr>
+          <td>🕸️ Mesh</td>
+          <td>Node goes offline or cable is cut</td>
+          <td><span class="badge-low">Traffic auto-reroutes</span></td>
+          <td>Self-healing; fixes dynamically</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <p>NETWORK TOPOLOGY SIMULATOR PRO · MICRO PROJECT STAGE 3 · AY 2025-26</p>
+    <p style="margin-top:6px;">Group 07: <span>Swapnil, Kush, Neeil, Jeel</span> · Course: <span>OS (ECCER1PC201)</span> · Submitted to: <span>Jayshree Gajare</span></p>
+  </footer>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+
+const W = 700, H = 340;
+canvas.width = W; canvas.height = H;
+
+let state = {
+  topo:        'star',
+  nodes:       [],
+  edges:       [],
+  failedNode:  -1,
+  animating:   false,
+  packetsSent: 0,
+  lastDelay:   null,
+};
+
+let animFrame  = null;
+let logLines   = [];
+
+// ═══════════════════════════════════════════════════
+// COLORS
+// ═══════════════════════════════════════════════════
+const C = {
+  bg:      '#03080f',
+  grid:    'rgba(0,200,255,0.05)',
+  accent:  '#00c8ff',
+  accent2: '#7b2fff',
+  green:   '#00ff88',
+  red:     '#ff3860',
+  orange:  '#ff8c00',
+  dim:     '#2a4a66',
+  nodeFill:'#0a1a2e',
+  text:    '#c8e6ff',
+};
+
+// ═══════════════════════════════════════════════════
+// LAYOUT BUILDERS
+// ═══════════════════════════════════════════════════
+function buildStar(n) {
+  const nodes = [], edges = [];
+  const cx = W/2, cy = H/2;
+  nodes.push({ x: cx, y: cy, label: 'SW0', type: 'switch', ip: '—' });
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const r = 115;
+    nodes.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a),
+                 label: `PC${i}`, type: 'pc', ip: `192.168.1.${i+1}` });
+    edges.push([0, i+1]);
+  }
+  return { nodes, edges };
+}
+
+function buildBus(n) {
+  const nodes = [], edges = [];
+  const y = H / 2;
+  const margin = 80;
+  const spacing = (W - 2*margin) / (n - 1);
+  for (let i = 0; i < n; i++) {
+    nodes.push({ x: margin + i * spacing, y, label: `PC${i}`, type: 'pc', ip: `192.168.1.${i+1}` });
+    if (i > 0) edges.push([i-1, i]);
+  }
+  return { nodes, edges };
+}
+
+function buildRing(n) {
+  const nodes = [], edges = [];
+  const cx = W/2, cy = H/2, r = 120;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    nodes.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a),
+                 label: `PC${i}`, type: 'pc', ip: `192.168.1.${i+1}` });
+    edges.push([i, (i+1) % n]);
+  }
+  return { nodes, edges };
+}
+
+function buildMesh(n) {
+  const nodes = [], edges = [];
+  const cx = W/2, cy = H/2, r = 130;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    nodes.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a),
+                 label: `PC${i}`, type: 'pc', ip: `192.168.1.${i+1}` });
+  }
+  // Connect every node to every other node
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      edges.push([i, j]);
+    }
+  }
+  return { nodes, edges };
+}
+
+function build() {
+  const n = parseInt(document.getElementById('nodeCount').value);
+  const t = document.getElementById('topology').value;
+  let g;
+  if (t === 'star')  g = buildStar(n);
+  if (t === 'bus')   g = buildBus(n);
+  if (t === 'ring')  g = buildRing(n);
+  if (t === 'mesh')  g = buildMesh(n);
+  
+  state.nodes = g.nodes;
+  state.edges = g.edges;
+  state.topo  = t;
+  updateRouteSelect(n);
+}
+
+function updateRouteSelect(n) {
+  const sel = document.getElementById('packetRoute');
+  sel.innerHTML = '';
+  const offset = state.topo === 'star' ? 1 : 0;
+  // Generate random common paths for UI
+  for (let i = 0; i < Math.min(n-1, 4); i++) {
+    const from = offset + i;
+    let to   = offset + i + 1;
+    if (state.topo === 'mesh') to = offset + n - 1 - i; // mix it up for mesh
+    
+    if (to < state.nodes.length && from !== to) {
+      const opt = document.createElement('option');
+      opt.value = `${from}-${to}`;
+      opt.text  = `${state.nodes[from].label} → ${state.nodes[to].label}`;
+      sel.appendChild(opt);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// APPLY TOPOLOGY (BUTTON FIX)
+// ═══════════════════════════════════════════════════
+function applyTopology() {
+  // 1. Reset any broken nodes or running animations
+  if (animFrame) cancelAnimationFrame(animFrame);
+  state.animating   = false;
+  state.failedNode  = -1;
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('failBtn').textContent = '⚡ Break Node';
+  document.getElementById('failureIndicator').innerHTML = '';
+  
+  // 2. Build and draw the new layout
+  build();
+  drawScene(null);
+  
+  // 3. Add visual proof in the logs!
+  const nodeCount = document.getElementById('nodeCount').value;
+  const topoName = document.getElementById('topology').options[document.getElementById('topology').selectedIndex].text;
+  log('info', `✅ Canvas Updated: Drew ${topoName} with ${nodeCount} Nodes.`);
+}
+
+// ═══════════════════════════════════════════════════
+// DRAW
+// ═══════════════════════════════════════════════════
+function drawScene(packet) {
+  ctx.clearRect(0, 0, W, H);
+
+  // bg grid
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  const { nodes, edges, failedNode, topo } = state;
+
+  // edges
+  edges.forEach(([a, b]) => {
+    const nA = nodes[a], nB = nodes[b];
+    let broken = false;
+    
+    if (topo === 'bus' && failedNode !== -1) broken = true;
+    else if (topo === 'ring' && failedNode !== -1 && (failedNode === a || failedNode === b)) broken = true;
+    else if (failedNode === a || failedNode === b) broken = true;
+
+    ctx.beginPath();
+    ctx.moveTo(nA.x, nA.y);
+    ctx.lineTo(nB.x, nB.y);
+    if (broken) {
+      ctx.strokeStyle = 'rgba(255,56,96,0.3)';
+      ctx.setLineDash([6, 5]);
+    } else {
+      ctx.strokeStyle = topo === 'mesh' ? 'rgba(0,255,136,0.15)' : 'rgba(0,200,255,0.3)';
+      ctx.setLineDash([]);
+    }
+    ctx.lineWidth = topo === 'mesh' ? 1.0 : 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // nodes
+  nodes.forEach((n, i) => {
+    const failed  = i === failedNode;
+    const isSwitch = n.type === 'switch';
+    const r = isSwitch ? 22 : 16;
+
+    // glow
+    if (!failed) {
+      const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 2.5);
+      g.addColorStop(0, isSwitch ? 'rgba(123,47,255,0.25)' : 'rgba(0,200,255,0.15)');
+      g.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r * 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+
+    // body
+    ctx.beginPath();
+    if (isSwitch) {
+      const s = r;
+      ctx.rect(n.x - s, n.y - s, s*2, s*2);
+    } else {
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+    }
+    ctx.fillStyle   = failed ? 'rgba(255,56,96,0.15)' : C.nodeFill;
+    ctx.strokeStyle = failed ? C.red : (isSwitch ? C.accent2 : C.accent);
+    ctx.lineWidth   = failed ? 2.5 : 1.8;
+    ctx.fill();
+    ctx.stroke();
+
+    // icon/label inside
+    ctx.fillStyle = failed ? C.red : (isSwitch ? C.accent2 : C.accent);
+    ctx.font = `bold ${isSwitch ? 10 : 9}px "Share Tech Mono"`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(failed ? '✕' : (isSwitch ? 'SW' : '⬡'), n.x, n.y);
+
+    // label below
+    ctx.fillStyle = failed ? C.red : C.text;
+    ctx.font = `600 12px "Rajdhani"`;
+    ctx.fillText(n.label, n.x, n.y + r + 13);
+
+    // ip below label
+    ctx.fillStyle = failed ? 'rgba(255,56,96,0.5)' : 'rgba(0,200,255,0.45)';
+    ctx.font = `9px "Share Tech Mono"`;
+    ctx.fillText(n.ip, n.x, n.y + r + 25);
+  });
+
+  // packet
+  if (packet) {
+    const { x, y, trail } = packet;
+
+    // trail
+    if (trail && trail.length > 1) {
+      for (let i = 1; i < trail.length; i++) {
+        const alpha = (i / trail.length) * 0.6;
+        ctx.beginPath();
+        ctx.arc(trail[i].x, trail[i].y, 4, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(0,200,255,${alpha})`;
+        ctx.fill();
+      }
+    }
+
+    // packet dot
+    const pg = ctx.createRadialGradient(x, y, 0, x, y, 14);
+    pg.addColorStop(0, 'rgba(0,255,136,0.9)');
+    pg.addColorStop(0.4, 'rgba(0,200,255,0.6)');
+    pg.addColorStop(1, 'transparent');
+    ctx.beginPath();
+    ctx.arc(x, y, 14, 0, Math.PI*2);
+    ctx.fillStyle = pg;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI*2);
+    ctx.fillStyle = C.green;
+    ctx.shadowColor = C.green;
+    ctx.shadowBlur  = 14;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+}
+
+// Background builder for init/reset
+function redraw() { build(); drawScene(null); }
+
+// ═══════════════════════════════════════════════════
+// PACKET ANIMATION
+// ═══════════════════════════════════════════════════
+function getPath(fromIdx, toIdx) {
+  const { topo, nodes } = state;
+  const path = [];
+
+  if (topo === 'star') {
+    path.push(fromIdx);
+    if (fromIdx !== 0) path.push(0);
+    if (toIdx !== 0)   path.push(toIdx);
+  } else if (topo === 'bus') {
+    const step = fromIdx < toIdx ? 1 : -1;
+    for (let i = fromIdx; i !== toIdx; i += step) path.push(i);
+    path.push(toIdx);
+  } else if (topo === 'ring') {
+    const n = nodes.length;
+    const fwd = [], bwd = [];
+    let fi = fromIdx;
+    while (fi !== toIdx) { fwd.push(fi); fi = (fi+1)%n; } fwd.push(toIdx);
+    let bi = fromIdx;
+    while (bi !== toIdx) { bwd.push(bi); bi = (bi-1+n)%n; } bwd.push(toIdx);
+    return fwd.length <= bwd.length ? fwd : bwd;
+  } else if (topo === 'mesh') {
+    // Direct point-to-point path
+    path.push(fromIdx);
+    path.push(toIdx);
+  }
+  return path;
+}
+
+function sendPacket() {
+  if (state.animating) return;
+
+  const sel = document.getElementById('packetRoute').value;
+  const [fi, ti] = sel.split('-').map(Number);
+  const { nodes, failedNode, topo } = state;
+
+  if (failedNode !== -1) {
+    let affected = false;
+    if (topo === 'bus' || topo === 'ring') affected = true;
+    else if (topo === 'star' && (failedNode === 0 || failedNode === fi || failedNode === ti)) affected = true;
+    else if (topo === 'mesh' && (failedNode === fi || failedNode === ti)) affected = true;
+    
+    if (affected) {
+      log('err', `Node failure detected! Packet cannot reach ${nodes[ti]?.label || 'destination'}.`);
+      setStats('FAILED', null, null);
+      return;
+    } else if (topo === 'mesh') {
+       log('warn', `Node offline, but MESH routing found alternative path!`);
+    }
+  }
+
+  const path = getPath(fi, ti);
+  const hops = path.length - 1;
+  const speedVal = parseInt(document.getElementById('speed').value);
+  
+  // Adjusted baseline delays for realism
+  const baseDelay = topo === 'star' ? 3 : topo === 'bus' ? 10 : topo === 'ring' ? 7 : 1;
+  const delay = baseDelay + Math.floor(Math.random() * 3);
+
+  state.animating = true;
+  state.packetsSent++;
+  document.getElementById('sendBtn').disabled = true;
+
+  log('info', `Initializing packet · src=${nodes[fi].label} dst=${nodes[ti].label}`);
+  setTimeout(() => log('info', `ARP Request → broadcasting...`), 300);
+  setTimeout(() => log('ok',   `ARP Reply from ${nodes[ti].label} · MAC resolved`), 700);
+  setTimeout(() => log('info', `Sending ICMP Echo Request (32 bytes)...`), 1100);
+
+  const segDuration = (800 / speedVal); // ms per segment
+  const trail = [];
+  let segIdx = 0;
+  let segT   = 0;
+  let lastTime = null;
+
+  function animate(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = ts - lastTime;
+    lastTime = ts;
+    segT += dt / segDuration;
+    if (segT > 1) segT = 1;
+
+    const a = nodes[path[segIdx]];
+    const b = nodes[path[segIdx+1]];
+    const px = a.x + (b.x - a.x) * segT;
+    const py = a.y + (b.y - a.y) * segT;
+    trail.push({ x: px, y: py });
+    if (trail.length > 18) trail.shift();
+
+    drawScene({ x: px, y: py, trail: [...trail] });
+
+    if (segT >= 1) {
+      segIdx++;
+      segT = 0;
+      trail.length = 0;
+      if (segIdx >= path.length - 1) {
+        drawScene(null);
+        state.animating = false;
+        document.getElementById('sendBtn').disabled = false;
+        log('ok', `ICMP Echo Reply received · delay=${delay}ms · TTL=64`);
+        log('ok', `✔ Packet delivered successfully · hops=${hops}`);
+        setStats('SUCCESS', delay, hops);
+        updateChart(topo, delay);
+        return;
+      }
+    }
+    animFrame = requestAnimationFrame(animate);
+  }
+  animFrame = requestAnimationFrame(animate);
+}
+
+// ═══════════════════════════════════════════════════
+// NODE FAILURE
+// ═══════════════════════════════════════════════════
+function toggleFailure() {
+  const { nodes, topo } = state;
+  if (state.failedNode !== -1) {
+    state.failedNode = -1;
+    document.getElementById('failBtn').textContent = '⚡ Break Node';
+    document.getElementById('failureIndicator').innerHTML =
+      `<div class="ok-indicator"><div class="pulse-green"></div>ALL NODES OPERATIONAL</div>`;
+    log('ok', 'Network restored · All nodes back online.');
+  } else {
+    // pick a random PC (not switch)
+    const pcs = nodes.map((n,i) => ({n,i})).filter(x => x.n.type === 'pc');
+    const pick = pcs[Math.floor(Math.random() * pcs.length)];
+    state.failedNode = pick.i;
+    document.getElementById('failBtn').textContent = '✔ Restore Node';
+
+    let effect;
+    if (topo === 'star')  effect = `Only ${pick.n.label} affected · Switch & other PCs still active`;
+    if (topo === 'bus')   effect = `Bus break at ${pick.n.label} · ENTIRE NETWORK DOWN`;
+    if (topo === 'ring')  effect = `Ring broken at ${pick.n.label} · Loop interrupted`;
+    if (topo === 'mesh')  effect = `${pick.n.label} offline · Network auto-recovering via alternate paths`;
+
+    document.getElementById('failureIndicator').innerHTML =
+      `<div class="failure-indicator"><div class="pulse"></div>NODE FAILURE: ${pick.n.label} — ${effect}</div>`;
+    log('err', `Node failure injected at ${pick.n.label} (${pick.n.ip})`);
+    log('warn', effect);
+  }
+  drawScene(null);
+}
+
+// ═══════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════
+function log(type, msg) {
+  const now = new Date();
+  const ts  = `${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const el  = document.getElementById('stepLog');
+  const div = document.createElement('div');
+  div.className = `log-line ${type}`;
+  div.innerHTML = `<span class="ts">[${ts}]</span><span class="msg">${msg}</span>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  if (el.children.length > 12) el.removeChild(el.firstChild);
+}
+
+function setStats(status, delay, hops) {
+  document.getElementById('statDelay').textContent  = delay  !== null ? delay + 'ms' : '—';
+  document.getElementById('statStatus').textContent = status;
+  document.getElementById('statHops').textContent   = hops   !== null ? hops         : '—';
+  document.getElementById('statPkts').textContent   = state.packetsSent;
+  document.getElementById('statStatus').style.color =
+    status === 'SUCCESS' ? '#00ff88' : status === 'FAILED' ? '#ff3860' : '#00c8ff';
+}
+
+function updateChart(topo, delay) {
+  const maxDelay = 20;
+  if (topo === 'star')  { document.getElementById('barStar').style.height  = (delay/maxDelay*100)+'%'; document.getElementById('barStarVal').textContent  = delay+'ms'; }
+  if (topo === 'bus')   { document.getElementById('barBus').style.height   = (delay/maxDelay*100)+'%'; document.getElementById('barBusVal').textContent   = delay+'ms'; }
+  if (topo === 'ring')  { document.getElementById('barRing').style.height  = (delay/maxDelay*100)+'%'; document.getElementById('barRingVal').textContent  = delay+'ms'; }
+  if (topo === 'mesh')  { document.getElementById('barMesh').style.height  = (delay/maxDelay*100)+'%'; document.getElementById('barMeshVal').textContent  = delay+'ms'; }
+}
+
+function resetAll() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  state.animating   = false;
+  state.failedNode  = -1;
+  state.packetsSent = 0;
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('failBtn').textContent = '⚡ Break Node';
+  document.getElementById('failureIndicator').innerHTML = '';
+  document.getElementById('stepLog').innerHTML =
+    '<div class="log-line info"><span class="ts">[00:00]</span><span class="msg">// System reset — ready</span></div>';
+  setStats('IDLE', null, null);
+  redraw();
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+redraw();
+</script>
+</body>
+</html>
